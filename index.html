@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Dino Corrupto</title>
+
+<style>
+body{
+  margin:0;
+  background:#111;
+  overflow:hidden;
+  font-family:Arial;
+  color:white;
+  text-align:center;
+}
+
+#game{
+  position:relative;
+  width:100vw;
+  height:300px;
+  background:#222;
+  border-top:4px solid white;
+}
+
+#dino{
+  position:absolute;
+  bottom:0;
+  left:60px;
+  width:40px;
+  height:40px;
+  background:#0f0;
+}
+
+.spike{
+  position:absolute;
+  bottom:0;
+  width:20px;
+  height:40px;
+  background:red;
+}
+
+#score{
+  font-size:24px;
+  margin-top:10px;
+}
+
+#start, #restart{
+  margin-top:20px;
+  padding:15px;
+  font-size:20px;
+  cursor:pointer;
+}
+
+#restart{
+  display:none;
+}
+</style>
+</head>
+
+<body>
+
+<h1>DINO SIN WIFI</h1>
+
+<div id="game">
+  <div id="dino"></div>
+</div>
+
+<div id="score">Puntaje: 0</div>
+<button id="start">INICIAR</button>
+<button id="restart" onclick="location.reload()">REINICIAR</button>
+
+<script>
+let dino = document.getElementById("dino");
+let game = document.getElementById("game");
+let scoreText = document.getElementById("score");
+let startBtn = document.getElementById("start");
+let restartBtn = document.getElementById("restart");
+
+let jumping=false;
+let score=0;
+let speed=6;
+let corrupt=false;
+
+let spawnInterval, startTime;
+
+startBtn.addEventListener("click", startGame);
+
+function startGame(){
+  startBtn.style.display="none"; // Oculta el botón INICIAR
+  startTime = Date.now();
+
+  document.addEventListener("keydown", e=>{
+    if(e.code=="Space" && !jumping){
+      jumping=true;
+      let up=0;
+
+      let jump=setInterval(()=>{
+        up+=6;
+        dino.style.bottom=up+"px";
+
+        if(up>=120){
+          clearInterval(jump);
+          let down=setInterval(()=>{
+            up-=6;
+            dino.style.bottom=up+"px";
+
+            if(up<=0){
+              clearInterval(down);
+              jumping=false;
+            }
+          },20);
+        }
+      },20);
+    }
+  });
+
+  spawnInterval = setInterval(spawnSpike, 1400);
+}
+
+function randomColor(){
+  return "hsl(" + Math.random()*360 + ",100%,50%)";
+}
+
+function spawnSpike(){
+  let spike=document.createElement("div");
+  spike.className="spike";
+  spike.style.left="100vw";
+  game.appendChild(spike);
+
+  let pos=window.innerWidth;
+
+  let move=setInterval(()=>{
+
+    pos -= corrupt ? Math.random()*20 : speed;
+    spike.style.left=pos+"px";
+
+    let dinoX=60;
+    let distance=pos-dinoX;
+
+    if(!corrupt && distance<200 && distance>120){
+      spike.style.transform=`translateX(${Math.random()*8}px)`;
+    }
+
+    if(corrupt){
+      spike.style.transform=
+        `translate(${Math.random()*40}px,${Math.random()*20}px)`;
+      spike.style.background=randomColor();
+    }
+
+    if(distance<120){
+      spike.remove();
+      clearInterval(move);
+
+      if(corrupt){
+        score += Infinity;
+      } else {
+        score += 1;
+      }
+
+      scoreText.innerText="Puntaje: "+score;
+
+      if(score>=1 && !corrupt){
+        activarCorrupcion();
+      }
+
+      return;
+    }
+
+    if(pos<-30){
+      spike.remove();
+      clearInterval(move);
+    }
+
+  }, corrupt ? 1 : 20);
+}
+
+function activarCorrupcion(){
+  corrupt=true;
+  restartBtn.style.display="inline-block";
+
+  document.body.style.animation="glitch 0.1s infinite";
+
+  setInterval(()=>{
+    document.body.style.transform =
+      `translate(${Math.random()*50}px, ${Math.random()*50}px)`;
+  },20);
+
+  // DINO CAMBIA TAMAÑO SOLO EN CORRUPCIÓN
+  setInterval(()=>{
+    dino.style.width = (20 + Math.random()*80) + "px";
+    dino.style.height = (20 + Math.random()*80) + "px";
+  }, 1);
+}
+</script>
+
+<style>
+@keyframes glitch{
+  0%{background:#111;}
+  25%{background:#400;}
+  50%{background:#004;}
+  75%{background:#040;}
+  100%{background:#111;}
+}
+</style>
+
+</body>
+</html>
